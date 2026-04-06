@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asistente IA — Excel Básico</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #16a34a;
+    --green-light: #bbf7d0;
+    --green-dim: #dcfce7;
+    --green-dark: #14532d;
+    --bg: #f0fdf4;
+    --surface: #ffffff;
+    --surface2: #f8fffe;
+    --border: #d1fae5;
+    --text: #0f1a13;
+    --muted: #4b7a5c;
+    --accent: #059669;
+    --user-bg: #16a34a;
+    --bot-bg: #ffffff;
+    --shadow: 0 2px 12px rgba(22,163,74,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+  }
+
+  /* Header */
+  .header {
+    width: 100%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: var(--shadow);
+  }
+
+  .logo {
+    width: 38px;
+    height: 38px;
+    background: var(--green);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .header-text h1 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .header-text p {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-top: 1px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-left: auto;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.3); }
+  }
+
+  /* API Key setup */
+  .setup-panel {
+    width: 100%;
+    max-width: 640px;
+    margin: 24px auto 0;
+    padding: 0 16px;
+  }
+
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+
+  .setup-card h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .setup-card p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 12px;
+  }
+
+  .api-input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .api-input {
+    flex: 1;
+    padding: 9px 13px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s;
+  }
+
+  .api-input:focus { border-color: var(--green); }
+
+  .btn-save {
+    padding: 9px 16px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 12px;
+    font-family: 'Sora', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .2s;
+    white-space: nowrap;
+  }
+
+  .btn-save:hover { opacity: .88; }
+
+  .api-saved {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 500;
+    margin-top: 8px;
+  }
+
+  /* Chat area */
+  .chat-wrap {
+    width: 100%;
+    max-width: 640px;
+    flex: 1;
+    padding: 16px 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .messages {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 300px;
+  }
+
+  /* Welcome */
+  .welcome {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 4px;
+  }
+
+  .welcome h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .welcome p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .chip {
+    padding: 6px 12px;
+    background: var(--green-dim);
+    border: 1px solid var(--green-light);
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--green-dark);
+    cursor: pointer;
+    transition: background .15s;
+    font-family: 'Sora', sans-serif;
+  }
+
+  .chip:hover { background: var(--green-light); }
+
+  /* Messages */
+  .msg {
+    display: flex;
+    gap: 10px;
+    animation: fadeUp .25s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .msg.bot .avatar { background: var(--green-dim); }
+  .msg.user .avatar { background: var(--green); }
+
+  .bubble {
+    max-width: 84%;
+    padding: 11px 15px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--text);
+  }
+
+  .msg.bot .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg.user .bubble {
+    background: var(--user-bg);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+
+  .bubble strong { font-weight: 600; }
+  .bubble em { font-style: italic; color: var(--muted); }
+  .msg.user .bubble em { color: rgba(255,255,255,.75); }
+
+  .bubble .modulo-tag {
+    display: inline-block;
+    background: var(--green-dim);
+    color: var(--green-dark);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-top: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Typing indicator */
+  .typing {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .typing .avatar { background: var(--green-dim); }
+
+  .dots {
+    display: flex;
+    gap: 4px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    border-bottom-left-radius: 4px;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: bounce .9s infinite;
+    opacity: .5;
+  }
+
+  .dot:nth-child(2) { animation-delay: .18s; }
+  .dot:nth-child(3) { animation-delay: .36s; }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); opacity: .4; }
+    50% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  /* Input area */
+  .input-area {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(to top, var(--bg) 80%, transparent);
+    padding: 12px 0 20px;
+    margin-top: 12px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 9px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 8px 8px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .input-row:focus-within {
+    border-color: var(--green);
+  }
+
+  #userInput {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    font-family: 'Sora', sans-serif;
+    background: transparent;
+    color: var(--text);
+    resize: none;
+    min-height: 24px;
+    max-height: 100px;
+    line-height: 1.5;
+  }
+
+  #userInput::placeholder { color: var(--muted); opacity: .7; }
+
+  .send-btn {
+    width: 36px;
+    height: 36px;
+    background: var(--green);
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: opacity .15s, transform .1s;
+    align-self: flex-end;
+  }
+
+  .send-btn:hover { opacity: .88; }
+  .send-btn:active { transform: scale(.95); }
+  .send-btn:disabled { opacity: .4; cursor: default; }
+
+  .send-btn svg { width: 16px; height: 16px; fill: white; }
+
+  .footer-note {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    opacity: .7;
+  }
+
+  /* Error */
+  .error-bubble {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #dc2626;
+    line-height: 1.5;
+  }
+
+  /* Modules sidebar hint */
+  .modulos-mini {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .modulos-mini h3 {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    margin-bottom: 8px;
+  }
+
+  .mod-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .mod-item {
+    font-size: 11.5px;
+    color: var(--green-dark);
+    background: var(--green-dim);
+    border-radius: 7px;
+    padding: 5px 9px;
+    line-height: 1.3;
+  }
+
+  .mod-item span {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">📊</div>
+  <div class="header-text">
+    <h1>Asistente del Curso</h1>
+    <p>Excel Básico — Disponible 24/7</p>
+  </div>
+  <div class="status-dot"></div>
+</div>
+
+<div class="setup-panel">
+  <div class="setup-card" id="apiSetup">
+    <h2>🔑 Configuración inicial</h2>
+    <p>Ingresa tu API Key de Anthropic para activar el asistente. Se guarda solo en tu navegador y nunca se envía a ningún servidor externo. Puedes obtenerla en <strong>console.anthropic.com</strong></p>
+    <div class="api-input-row">
+      <input type="password" class="api-input" id="apiKeyInput" placeholder="sk-ant-api03-..." />
+      <button class="btn-save" onclick="saveKey()">Activar</button>
+    </div>
+    <div class="api-saved" id="savedMsg">
+      ✓ API Key guardada — el asistente está listo
+    </div>
+  </div>
+</div>
+
+<div class="chat-wrap">
+  <div class="messages" id="messages">
+
+    <div class="welcome">
+      <h2>👋 Hola, soy tu asistente de Excel Básico</h2>
+      <p>Estoy entrenado con el contenido completo del curso. Puedo ayudarte a encontrar lecciones, explicar conceptos y resolver dudas sobre los 6 módulos.</p>
+      <div class="chips">
+        <div class="chip" onclick="sendChip('¿Qué temas cubre el curso?')">¿Qué temas cubre el curso?</div>
+        <div class="chip" onclick="sendChip('¿Cómo funcionan las referencias absolutas?')">Referencias absolutas</div>
+        <div class="chip" onclick="sendChip('¿En qué módulo están los gráficos?')">¿Dónde están los gráficos?</div>
+        <div class="chip" onclick="sendChip('¿Qué es la validación de datos?')">Validación de datos</div>
+        <div class="chip" onclick="sendChip('¿Cómo usar la función SI?')">Función SI</div>
+        <div class="chip" onclick="sendChip('¿Qué incluye el proyecto final?')">Proyecto final</div>
+      </div>
+    </div>
+
+    <div class="modulos-mini">
+      <h3>Contenido del curso</h3>
+      <div class="mod-list">
+        <div class="mod-item"><span>Módulo 1</span>Fundamentos sólidos</div>
+        <div class="mod-item"><span>Módulo 2</span>Organización profesional</div>
+        <div class="mod-item"><span>Módulo 3</span>Fórmulas esenciales</div>
+        <div class="mod-item"><span>Módulo 4</span>Manejo de datos</div>
+        <div class="mod-item"><span>Módulo 5</span>Visualización</div>
+        <div class="mod-item"><span>Módulo 6</span>Productividad real</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="input-area">
+    <div class="input-row">
+      <textarea id="userInput" placeholder="Escribe tu pregunta sobre el curso..." rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+    <div class="footer-note">Responde basándose únicamente en el contenido del curso</div>
+  </div>
+</div>
+
+<script>
+const COURSE_CONTEXT = `
+Eres el asistente oficial del curso "Excel Básico" creado por el instructor.
+
+CONTENIDO COMPLETO DEL CURSO:
+
+MÓDULO 1: Fundamentos sólidos
+- Interfaz de Excel: cinta de opciones, barra de fórmulas, hoja de cálculo, columnas, filas, celdas
+- Configuración inicial: idioma, opciones de cálculo, vista
+- Tipos de datos: texto, números, fechas, fórmulas, valores lógicos (VERDADERO/FALSO)
+- Navegación eficiente: atajos de teclado básicos, Ctrl+flechas, Ctrl+Inicio, Ctrl+Fin, moverse entre hojas
+
+MÓDULO 2: Organización profesional
+- Tablas de Excel: crear tablas con Ctrl+T o Insertar > Tabla, ventajas de usar tablas estructuradas, referencias estructuradas
+- Formatos: formato de celdas (número, moneda, fecha, porcentaje), negrita, cursiva, color de relleno, alineación, bordes
+- Validación de datos: listas desplegables, restricciones de número, mensajes de error personalizados, evitar errores de entrada
+
+MÓDULO 3: Fórmulas esenciales
+- SUMA: sumar rangos, sumar celdas individuales, AutoSuma
+- SI: estructura =SI(condición, valor_si_verdadero, valor_si_falso), ejemplos prácticos
+- PROMEDIO: calcular el promedio de un rango
+- CONTAR / CONTARA: contar celdas con números o con cualquier valor
+- Referencias absolutas: diferencia entre relativa (A1), absoluta ($A$1) y mixta ($A1 / A$1), cuándo usar F4
+- Introducción a funciones lógicas: Y(), O(), NO(), combinar con SI
+
+MÓDULO 4: Manejo de datos
+- Filtros: activar filtros automáticos, filtrar por valor, por color, filtros personalizados
+- Orden: ordenar de A-Z, Z-A, por color, ordenación multinivel por varias columnas
+- Subtotales: usar la función SUBTOTALES, subtotales automáticos con datos agrupados
+
+MÓDULO 5: Visualización
+- Gráficos básicos: gráfico de columnas, barras, líneas, circular (torta), cómo insertar y personalizar título y leyenda
+- Formato condicional: resaltar celdas con reglas, escalas de color, barras de datos, conjuntos de íconos
+
+MÓDULO 6: Productividad real
+- Atajos clave: Ctrl+C/V/X, Ctrl+Z/Y, Ctrl+F, Ctrl+H, Alt+Enter, F2, F4, Ctrl+1
+- Plantillas reutilizables: guardar como plantilla .xltx, usar plantillas de Excel, crear tu propia plantilla base
+
+PROYECTO FINAL:
+Aplicación práctica eligiendo entre: Control de ventas (registro de productos, cantidades, precios, totales), Control de gastos (categorías, fechas, montos, presupuesto vs real) o Control de inventario (entradas, salidas, stock actual, alertas de stock mínimo)
+
+INSTRUCCIONES PARA RESPONDER:
+- Responde SIEMPRE en español
+- Indica en qué módulo está el tema cuando sea relevante, usando el formato: 📍 Módulo X — Nombre
+- Si te preguntan dónde encontrar algo, sé específico sobre el módulo y la lección
+- Si la pregunta no está relacionada con el curso de Excel Básico, responde amablemente que solo puedes ayudar con el contenido del curso
+- Sé claro, práctico y conciso. Usa ejemplos cuando ayude a explicar
+- Si el alumno tiene dudas sobre cómo hacer algo en Excel, da instrucciones paso a paso breves
+- Máximo 3-4 párrafos por respuesta, a menos que se necesite más detalle
+`;
+
+let apiKey = localStorage.getItem('anthropic_key') || '';
+let isLoading = false;
+const history = [];
+
+function saveKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val.startsWith('sk-ant')) {
+    alert('La API Key debe empezar con sk-ant-...');
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('anthropic_key', val);
+  document.getElementById('savedMsg').style.display = 'flex';
+  document.getElementById('apiKeyInput').value = '••••••••••••••••';
+}
+
+// Check if key already saved
+if (apiKey) {
+  document.getElementById('apiKeyInput').value = '••••••••••••••••';
+  document.getElementById('savedMsg').style.display = 'flex';
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function sendChip(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+function addMessage(role, content) {
+  const messages = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const avatar = role === 'bot' ? '📊' : '👤';
+  const formattedContent = formatContent(content, role);
+
+  div.innerHTML = `
+    <div class="avatar">${avatar}</div>
+    <div class="bubble">${formattedContent}</div>
+  `;
+  messages.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function formatContent(text, role) {
+  if (role === 'user') return text.replace(/</g, '&lt;');
+  
+  return text
+    .replace(/</g, '&lt;')
+    .replace(/📍 (Módulo \d+ — [^\n]+)/g, '<div class="modulo-tag">📍 $1</div>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`(.*?)`/g, '<code style="background:#f0fdf4;padding:1px 5px;border-radius:4px;font-family:monospace;font-size:12px">$1</code>')
+    .replace(/\n/g, '<br>');
+}
+
+function showTyping() {
+  const messages = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'typing';
+  div.id = 'typing';
+  div.innerHTML = `
+    <div class="avatar">📊</div>
+    <div class="dots">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  `;
+  messages.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  if (!apiKey) {
+    alert('Primero ingresa tu API Key de Anthropic arriba.');
+    return;
+  }
+
+  input.value = '';
+  input.style.height = 'auto';
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  addMessage('user', text);
+  history.push({ role: 'user', content: text });
+
+  showTyping();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: COURSE_CONTEXT,
+        messages: history
+      })
+    });
+
+    const data = await response.json();
+    removeTyping();
+
+    if (data.error) {
+      const errDiv = document.createElement('div');
+      errDiv.className = 'error-bubble';
+      errDiv.style.margin = '0 40px';
+      errDiv.innerHTML = `⚠️ Error: ${data.error.message}`;
+      document.getElementById('messages').appendChild(errDiv);
+    } else {
+      const reply = data.content[0].text;
+      history.push({ role: 'assistant', content: reply });
+      addMessage('bot', reply);
+    }
+
+  } catch (err) {
+    removeTyping();
+    const errDiv = document.createElement('div');
+    errDiv.className = 'error-bubble';
+    errDiv.style.margin = '0 40px';
+    errDiv.innerHTML = `⚠️ No se pudo conectar. Verifica tu API Key y conexión a internet.`;
+    document.getElementById('messages').appendChild(errDiv);
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+  input.focus();
+}
+</script>
+</body>
+</html>
